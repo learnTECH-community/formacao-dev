@@ -8,7 +8,7 @@
 
 ## O que falta e de quem
 
-Atualizado em 24/11/2026. Cada linha diz o que deixa o MVP pronto e quem destrava.
+Atualizado em 03/12/2026. Cada linha diz o que deixa o MVP pronto e quem destrava.
 
 | O que falta | Critério | De quem | Pronto quando | Issue |
 |---|---|---|---|---|
@@ -17,10 +17,10 @@ Atualizado em 24/11/2026. Cada linha diz o que deixa o MVP pronto e quem destrav
 | Ligar o aviso privado de falhas e a varredura de segredos do GitHub | 9 | Responsável | Settings → Security mostra os dois ligados | #246 |
 | Conferir a decisão de dados pessoais aprovada em 11/11 | 9 | Responsável | A issue fecha com o ok | #271 |
 | Testar a barra de progresso com um leitor de tela real | 8 | Comunidade (`boa-primeira-issue`) | O PR traz o resultado no NVDA, VoiceOver ou no leitor do navegador | #27 |
-| Trocar as exceções do Trivy (CVEs do nginx 1.30.6, vencem em 03/12) pela imagem 1.31 | 9 | Responsável (merge do Dependabot #314) e depois a Engenharia (tirar o `.trivyignore`) | O Trivy passa sem as 6 exceções | #312 |
-| Fixar por SHA as actions dos workflows antigos | 9 | Engenharia | Nenhum `uses:` por tag no `codeql.yml` e nos outros | #341 |
-| Tirar o `apt` lento do job `painel` e voltar o timeout a 15 min | 10 | Engenharia | Feito no #353 (imagem oficial do Playwright); falta registrar 10 runs abaixo de 5 min | #352 |
+| Trocar as exceções do Trivy pela imagem 1.31. As 6 exceções (CVEs do nginx 1.30.6) venceram em 03/12, e desde então o job `trivy` da `main` fica vermelho | 9 | Responsável (merge do Dependabot #314 ou novo prazo no `.trivyignore`) e depois a Engenharia (o PR que tira as exceções já está pronto numa branch local) | O Trivy passa sem as 6 exceções | #312 |
+| Fixar por SHA as actions dos workflows antigos | 9 | Engenharia (PR #368 pronto, com CI verde) e o merge do responsável, porque muda workflows | Nenhum `uses:` por tag no `codeql.yml` e nos outros | #341 |
 | Rodar a API inteira no Node 24 e no 26, ou registrar a causa da trava | 11 | Engenharia | O motivo fica escrito na issue; hoje o CI testa no 22 e no 26, e no 26 o teste do CSV fica de fora porque também trava (PR #310). A imagem roda o 26: a rota `/v1/progresso.csv` com muitas linhas precisa ser checada nela | #241 |
+| Aceitar denúncias de conteúdo (é o item que falta para a saúde da comunidade ir de 87% a 100%; o modelo de issue já conta) | — (comunidade) | Responsável | Settings → Moderation options → Reported content aceita denúncias, e `gh api repos/learnTECH-community/formacao-dev/community/profile --jq .content_reports_enabled` mostra `true` | — |
 | Medir a hipótese: 3 pessoas concluírem a T2 até 08/12/2026 | 2 | Responsável e comunidade | A contagem de pessoas com PR de T2 mesclado fica registrada aqui | — |
 
 | # | Critério | Situação | Evidência |
