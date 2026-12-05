@@ -35,7 +35,7 @@ export function* linhasDoProgresso(trilhas) {
   }
 }
 
-export const LINHAS_POR_BLOCO = 100;
+export const LINHAS_POR_BLOCO = 1; // PROVA M1 da R19: volta a 100 no próximo commit
 
 /**
  * Junta as linhas em blocos de até `tamanho` linhas (#241). No Node 24 e no 26,
