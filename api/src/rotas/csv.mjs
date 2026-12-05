@@ -35,7 +35,7 @@ export function* linhasDoProgresso(trilhas) {
   }
 }
 
-export const LINHAS_POR_BLOCO = 1; // PROVA M1 da R19: volta a 100 no próximo commit
+export const LINHAS_POR_BLOCO = 100;
 
 /**
  * Junta as linhas em blocos de até `tamanho` linhas (#241). No Node 24 e no 26,
@@ -83,7 +83,7 @@ export function rotaDoCsv({ rota, trilhas, repositorio }) {
     resposta.set('Content-Disposition', 'attachment; filename="progresso.csv"');
     // BOM: o Excel abre o UTF-8 com acentos certos.
     resposta.write(String.fromCharCode(0xfeff));
-    for (const bloco of emBlocos(linhasDoProgresso(dados))) {
+    for (const bloco of emBlocos(linhasDoProgresso(dados), 1 /* PROVA M1 da R19, volta no próximo commit */)) {
       if (resposta.destroyed) return; // quem pediu foi embora
       // write devolve false quando o buffer está cheio: espera esvaziar.
       if (!resposta.write(bloco)) await esvaziar(resposta);
