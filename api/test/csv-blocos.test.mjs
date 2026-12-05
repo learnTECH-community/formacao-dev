@@ -98,3 +98,56 @@ test('caso mínimo da trava do Node: 1 linha por write com drain', { todo: 'trav
   const { texto } = await ler(`http://127.0.0.1:${servidor.address().port}`);
   assert.equal(texto.split('\r\n').filter(Boolean).length, ITENS);
 });
+
+// R19 do #379 (mutação M2, "sem drain"): uma resposta falsa, que diz "buffer cheio"
+// até o teste mandar o "drain". Não depende do buffer do sistema, então não oscila.
+// A rota tem de parar no 1º write que devolve false e só seguir depois do "drain".
+test('a rota para no write que enche o buffer e só segue depois do drain', async (t) => {
+  const { EventEmitter } = await import('node:events');
+  const { setTimeout: esperar } = await import('node:timers/promises');
+  const { rotaDoCsv } = await import('../src/rotas/csv.mjs');
+  const { trilhasDoTexto } = await import('../src/catalogo.mjs');
+  let tratar;
+  rotaDoCsv({
+    rota: (_metodo, _caminho, funcao) => (tratar = funcao),
+    trilhas: async () => trilhasDoTexto(catalogoComItens(1_000)),
+    repositorio: { listarConclusoes: async () => [] },
+  });
+  const resposta = Object.assign(new EventEmitter(), {
+    writes: [],
+    destroyed: false,
+    writableNeedDrain: false,
+    terminou: false,
+    status() {},
+    set() {},
+    write(pedaco) {
+      this.writes.push(pedaco);
+      // O BOM passa; cada bloco "enche o buffer".
+      if (this.writes.length === 1) return true;
+      this.writableNeedDrain = true;
+      return false;
+    },
+    end() {
+      this.terminou = true;
+    },
+  });
+  const drenar = () => {
+    resposta.writableNeedDrain = false;
+    resposta.emit('drain');
+  };
+  const pronto = tratar({}, resposta);
+  await esperar(100); // bem mais que a checagem de 20 ms do esvaziar
+  assert.equal(resposta.writes.length, 2, 'depois do BOM e do 1º bloco, a rota espera o drain');
+  assert.equal(resposta.terminou, false);
+  drenar();
+  await esperar(50);
+  assert.equal(resposta.writes.length, 3, 'um drain libera um bloco só');
+  // Esvazia o resto: 1.001 linhas dão 11 blocos.
+  while (!resposta.terminou) {
+    drenar();
+    await esperar(5);
+  }
+  await pronto;
+  assert.equal(resposta.writes.length, 1 + 11);
+  t.diagnostic(`${resposta.writes.length} write, cada um esperando o drain`);
+});
