@@ -1,6 +1,7 @@
-// T5.11: GET /v1/progresso.csv exporta o progresso por stream: as linhas saem uma
-// a uma, com pressão de volta (espera o "drain" quando o buffer enche), sem montar
-// o arquivo inteiro na memória. Se quem pediu fechar a conexão, a escrita para.
+// T5.11: GET /v1/progresso.csv exporta o progresso por stream: as linhas saem em
+// blocos de 100 (#241), com pressão de volta (espera o "drain" quando o buffer
+// enche), sem montar o arquivo inteiro na memória. Se quem pediu fechar a conexão,
+// a escrita para.
 import { comConclusoes } from '../catalogo.mjs';
 
 export const COLUNAS = ['trilha', 'codigo', 'texto', 'feito', 'usuarios', 'prs'];
@@ -83,7 +84,7 @@ export function rotaDoCsv({ rota, trilhas, repositorio }) {
     resposta.set('Content-Disposition', 'attachment; filename="progresso.csv"');
     // BOM: o Excel abre o UTF-8 com acentos certos.
     resposta.write(String.fromCharCode(0xfeff));
-    for (const bloco of emBlocos(linhasDoProgresso(dados), 1 /* PROVA M1 da R19, volta no próximo commit */)) {
+    for (const bloco of emBlocos(linhasDoProgresso(dados))) {
       if (resposta.destroyed) return; // quem pediu foi embora
       // write devolve false quando o buffer está cheio: espera esvaziar.
       if (!resposta.write(bloco)) await esvaziar(resposta);

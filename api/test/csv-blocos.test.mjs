@@ -3,7 +3,7 @@
 // de fora lá, e voltar com ele é mudança de workflow, do responsável).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createServer, get } from 'node:http';
+import { createServer, get, ServerResponse } from 'node:http';
 import { emBlocos, LINHAS_POR_BLOCO } from '../src/rotas/csv.mjs';
 import { subir } from './apoio.mjs';
 
@@ -56,10 +56,34 @@ test(`a rota entrega ${ITENS} linhas em várias partes, sem travar (Node ${proce
   assert.ok(partes > 1, `chegou em ${partes} parte(s)`);
 });
 
+// R19 do #379 (mutações M4 e M6): conta os write da rota, e não os pedaços do TCP.
+// 10 mil linhas + cabeçalho em blocos de 100 dão 101 write, mais 1 do BOM. Se a
+// rota montar o arquivo inteiro (1 write) ou blocos enormes, este teste falha.
+test(`a rota faz ~${Math.ceil((ITENS + 1) / 100)} write de poucos KB, sem montar o arquivo`, { timeout: 20_000 }, async (t) => {
+  const original = ServerResponse.prototype.write;
+  const tamanhos = [];
+  ServerResponse.prototype.write = function (pedaco, ...resto) {
+    if ((this.req?.originalUrl ?? this.req?.url) === '/v1/progresso.csv') tamanhos.push(Buffer.byteLength(pedaco));
+    return original.call(this, pedaco, ...resto);
+  };
+  t.after(() => {
+    ServerResponse.prototype.write = original;
+  });
+  const api = await subir({ lerCatalogo: async () => catalogoComItens(ITENS) });
+  t.after(api.fechar);
+  await ler(`${api.base}/v1/progresso.csv`);
+  const maior = Math.max(...tamanhos);
+  t.diagnostic(`${tamanhos.length} write, o maior com ${maior} B`);
+  assert.equal(tamanhos.length, 1 + Math.ceil((ITENS + 1) / LINHAS_POR_BLOCO));
+  assert.ok(maior < 16_384, `o maior write tem ${maior} B`);
+});
+
 // O caso mínimo da trava (variação A da rodada 2 da #241): 1 linha por write,
 // esperando o "drain". Passa no Node 22 e trava no 24 e no 26. Fica como "todo",
 // que roda e mostra o resultado no log sem derrubar o CI, até a correção no Node.
-test('caso mínimo da trava do Node: 1 linha por write com drain', { todo: 'trava no Node 24 e 26 (#241)', timeout: 5_000 }, async (t) => {
+// Quando ele passar no Node 26 (sem o aviso de limite), tire o "todo" e devolva o
+// csv.test.mjs ao passo do Node 26 no ci.yml (#241). 2 s bastam para ver a trava.
+test('caso mínimo da trava do Node: 1 linha por write com drain', { todo: 'trava no Node 24 e 26 (#241)', timeout: 2_000 }, async (t) => {
   const servidor = createServer(async (_p, r) => {
     for (let i = 1; i <= ITENS; i++) {
       if (!r.write(`T1,T1.${i},"Item fictício número ${i}, com vírgula.",não,,\r\n`)) await new Promise((ok) => r.once('drain', ok));
