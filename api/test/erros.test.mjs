@@ -27,6 +27,17 @@ test('400: entrada inválida sai como Problem Details', async (t) => {
   assert.equal(r.corpo.instance, '/v1/conclusoes');
 });
 
+// #263: o ZAP manda "%" quebrado no caminho; antes, isso dava 500.
+test('400: parâmetro do caminho com codificação % inválida', async (t) => {
+  const api = await subir();
+  t.after(api.fechar);
+  for (const caminho of ['/v1/itens/%E0%A4%A', '/v1/itens/%', '/v1/trilhas/%ZZ/concluintes']) {
+    const r = await pedir(`${api.base}${caminho}`);
+    conferirProblema(r, 400);
+    assert.equal(r.corpo.detail, 'O caminho do pedido tem uma codificação % inválida.');
+  }
+});
+
 test('404: rota que não existe sai como Problem Details', async (t) => {
   const api = await subir();
   t.after(api.fechar);

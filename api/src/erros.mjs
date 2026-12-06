@@ -82,6 +82,11 @@ export function tratarErros(log) {
     if (erro?.type === 'entity.too.large') {
       return responder(resposta, 'corpo-grande', 'O corpo do pedido passa de 10 KB.', { instance: pedido.path });
     }
+    // #263: um parâmetro do caminho com "%" quebrado (como /v1/itens/%E0%A4%A) faz o
+    // roteador lançar URIError. É entrada inválida de quem chamou: 400, não 500.
+    if (erro instanceof URIError) {
+      return responder(resposta, 'validacao', 'O caminho do pedido tem uma codificação % inválida.', { instance: pedido.path });
+    }
     // Inesperado: a pilha vai para o log do servidor, nunca para a resposta.
     log.error({ msg: 'erro inesperado', id: pedido.id, rota: pedido.path, erro: erro?.message, pilha: erro?.stack });
     responder(resposta, 'interno', 'Algo falhou do nosso lado. Tente de novo mais tarde.', { instance: pedido.path });
