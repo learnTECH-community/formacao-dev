@@ -188,3 +188,29 @@ test('T5.14: o papel vem do servidor (lista MANTENEDORES), nunca do pedido', asy
   assert.equal((await registrar(api, 'sessao=inventada')).status, 401);
   assert.deepEqual(lerCookies('a=1; sessao=x%3Dy'), { a: '1', sessao: 'x=y' });
 });
+
+// #381: um cookie com "%" que não decodifica é ignorado; os outros seguem lidos.
+test('#381: lerCookies ignora só o cookie que não decodifica', () => {
+  assert.deepEqual(lerCookies('outro=50%; a=1'), { a: '1' });
+  assert.deepEqual(lerCookies('sessao=%E0%A4; b=x%3Dy'), { b: 'x=y' });
+  assert.deepEqual(lerCookies('c=%ZZ'), {});
+});
+
+test('#381: cookie com % inválido não derruba a rota nem autentica', async (t) => {
+  const api = await subir();
+  t.after(api.fechar);
+  const itens = await fetch(`${api.base}/v1/itens`, { headers: { Cookie: 'outro=50%' } });
+  assert.equal(itens.status, 200);
+  const r = await registrar(api, 'sessao=%E0%A4');
+  assert.equal(r.status, 401);
+  assert.equal((await r.json()).title, 'Sessão necessária');
+});
+
+// R19 do #385 (sev 1): a sessão válida ao lado de um cookie ruim segue autenticada, em qualquer ordem.
+test('#381: sessão válida ao lado de outro=50% continua autenticada', async (t) => {
+  const api = await subir();
+  t.after(api.fechar);
+  assert.equal((await registrar(api, `outro=50%; ${api.cookieDe()}`)).status, 201);
+  // A mesma conclusão de novo: 200 (já registrada), ainda autenticada (sem sessão seria 401).
+  assert.equal((await registrar(api, `${api.cookieDe()}; outro=%E0%A4`)).status, 200);
+});
