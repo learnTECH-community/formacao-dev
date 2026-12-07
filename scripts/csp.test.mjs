@@ -8,8 +8,9 @@ import { readFileSync } from 'node:fs';
 
 const ler = (caminho) => readFileSync(new URL(`../${caminho}`, import.meta.url), 'utf8').replaceAll('\r\n', '\n');
 
-/** Os scripts inline (sem src) de um HTML. */
-export const scriptsInline = (html) => [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
+/** Os scripts inline (sem src) de um HTML, com qualquer caixa e atributo na tag. */
+export const scriptsInline = (html) =>
+  [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script[^>]*>/gi)].filter((m) => !/\bsrc\s*=/i.test(m[1])).map((m) => m[2]);
 
 export const hashCsp = (script) => `'sha256-${createHash('sha256').update(script).digest('base64')}'`;
 
@@ -48,6 +49,7 @@ test('o painel.conf manda o isolamento entre origens e esconde os duplicados da 
   const conf = ler('nginx/painel.conf');
   assert.match(conf, /add_header Cross-Origin-Opener-Policy "same-origin" always;/);
   assert.match(conf, /add_header Cross-Origin-Resource-Policy "same-origin" always;/);
+  assert.match(conf, /add_header Cross-Origin-Embedder-Policy "require-corp" always;/);
   for (const cabecalho of ['Content-Security-Policy', 'Cross-Origin-Opener-Policy', 'Cross-Origin-Resource-Policy']) {
     assert.match(conf, new RegExp(`proxy_hide_header ${cabecalho};`));
   }
@@ -60,4 +62,9 @@ test('o script do tema usa as chaves entre aspas (o "painel-tema" sem aspas falh
   const [tema] = scriptsInline(ler('painel/index.html'));
   assert.match(tema, /localStorage\.getItem\('painel-tema'\)/);
   assert.match(tema, /tema === 'claro' \|\| tema === 'escuro'/);
+});
+
+test('scriptsInline acha script inline em qualquer caixa e ignora o que tem src', () => {
+  const html = '<script>a()</script><SCRIPT type="text/javascript">b()</SCRIPT ><script type="module" src="./x.js"></script>';
+  assert.deepEqual(scriptsInline(html), ['a()', 'b()']);
 });
