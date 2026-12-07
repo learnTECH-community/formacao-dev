@@ -5,8 +5,8 @@
 import express from 'express';
 import helmet from 'helmet';
 import { chavesDaSessao, conferirOrigem, configDoAmbiente, criarSessoes, exigirPapel, lerSessao, rotasDeAutenticacao } from './autenticacao.mjs';
-import { emCache, jsonComEtag, tempoDoCache } from './cache.mjs';
-import { comConclusoes, itemExiste, leitorDeArquivo, trilhasDoTexto } from './catalogo.mjs';
+import { emCache, enviarComEtag, tempoDoCache } from './cache.mjs';
+import { itemExiste, leitorDeArquivo, trilhasDoTexto } from './catalogo.mjs';
 import { ErroDaApi, rotaNaoEncontrada, tratarErros } from './erros.mjs';
 import { criarCanalDeEventos } from './eventos.mjs';
 import { criarClienteDoGitHub, sincronizar } from './github.mjs';
@@ -15,6 +15,7 @@ import { limitarPedidos, limiteDoAmbiente } from './limite.mjs';
 import { criarLog, registrarPedidos } from './log.mjs';
 import { criarMetricas, metricasDoAmbiente } from './metricas.mjs';
 import { conferirRepositorio } from './repositorios/contrato.mjs';
+import { criarRespostaPronta } from './resposta-pronta.mjs';
 import { rotaDoCsv } from './rotas/csv.mjs';
 import { rotasDeItens } from './rotas/itens.mjs';
 import { rotasDeProgresso } from './rotas/progresso.mjs';
@@ -110,9 +111,10 @@ export function criarApp({
     }
   });
 
+  // #231: corpo e ETag prontos em memória, refeitos só quando o catálogo ou as conclusões mudam.
+  const catalogoPronto = criarRespostaPronta({ trilhas, repositorio });
   rota('get', '/catalogo', async (pedido, resposta) => {
-    const conclusoes = await repositorio.listarConclusoes();
-    jsonComEtag(pedido, resposta, { trilhas: comConclusoes(await trilhas(), conclusoes) });
+    enviarComEtag(pedido, resposta, await catalogoPronto());
   });
 
   // T5.2: registrar uma conclusão. 201 na primeira vez; 200 se já existia (T6.5).
@@ -132,7 +134,7 @@ export function criarApp({
   rota('get', '/eventos', eventos.rota);
 
   rotasDeAutenticacao({ rota, sessoes, config: configDoLogin, buscar: buscarNoGitHub });
-  rotasDeItens({ rota, trilhas, repositorio });
+  rotasDeItens({ rota, trilhasComConclusoes: async () => (await catalogoPronto()).trilhas });
   rotaDoCsv({ rota, trilhas, repositorio });
   rotasDeProgresso({ rota, trilhas, repositorio });
 

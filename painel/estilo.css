@@ -411,6 +411,24 @@ h2:focus {
   color: var(--texto-suave);
 }
 
+/* #155: aviso discreto das linhas do catálogo fora do formato. */
+.aviso-do-catalogo {
+  margin: 0.5rem 0 0;
+  color: var(--texto-suave);
+  font-size: 0.9rem;
+}
+
+.aviso-do-catalogo summary {
+  cursor: pointer;
+  /* alvo de toque de 44 px, mantendo o triângulo do <summary> */
+  padding-block: 0.75rem;
+}
+
+.aviso-do-catalogo ul {
+  margin: 0.25rem 0 0;
+  padding-left: 1.25rem;
+}
+
 /* T4.3: detalhe da trilha. */
 .trilha h3 a {
   display: inline-block;

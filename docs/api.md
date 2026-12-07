@@ -320,6 +320,8 @@ O limite fica na memória do processo: com mais de um servidor, cada um conta o 
 
 O texto do `CATALOGO.md` fica em memória pelo tempo de `TEMPO_DO_CACHE_EM_SEGUNDOS` (padrão 60): nesse tempo, a API não lê o arquivo de novo. Uma mudança no arquivo aparece depois que o tempo vence.
 
+A resposta do `GET /v1/catalogo` (e a lista que o `GET /v1/itens` usa) também fica pronta em memória (#231). Ela é refeita quando o catálogo é relido ou quando a própria API grava, atualiza ou apaga uma conclusão. Uma escrita feita **por fora da API** (um script no banco, como o `semear-repositorio`, ou outra instância da API) não avisa a resposta pronta: ela só aparece quando o catálogo é relido, em até `TEMPO_DO_CACHE_EM_SEGUNDOS` (padrão 60 s). Hoje o compose sobe 1 instância da API, então o caso é só o do script.
+
 `GET /v1/catalogo`, `GET /v1/itens` e `GET /v1/itens/{codigo}` respondem com:
 
 - `ETag`: um hash do corpo. Muda quando o catálogo ou as conclusões mudam.
