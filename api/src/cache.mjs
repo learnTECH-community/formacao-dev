@@ -59,7 +59,11 @@ export function casaComEtag(cabecalho, etag) {
 /** Responde JSON com ETag e Cache-Control; 304 sem corpo se o cliente já tem a versão. */
 export function jsonComEtag(pedido, resposta, dados) {
   const corpo = JSON.stringify(dados);
-  const etag = etagDe(corpo);
+  enviarComEtag(pedido, resposta, { corpo, etag: etagDe(corpo) });
+}
+
+/** #231: o mesmo, com o corpo e o ETag já prontos (sem refazer o JSON nem o hash). */
+export function enviarComEtag(pedido, resposta, { corpo, etag }) {
   resposta.set('ETag', etag);
   resposta.set('Cache-Control', 'no-cache');
   if (casaComEtag(pedido.get('if-none-match'), etag)) return resposta.status(304).end();
