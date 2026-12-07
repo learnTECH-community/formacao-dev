@@ -50,8 +50,13 @@ test('o painel.conf manda o isolamento entre origens e esconde os duplicados da 
   assert.match(conf, /add_header Cross-Origin-Opener-Policy "same-origin" always;/);
   assert.match(conf, /add_header Cross-Origin-Resource-Policy "same-origin" always;/);
   assert.match(conf, /add_header Cross-Origin-Embedder-Policy "require-corp" always;/);
-  for (const cabecalho of ['Content-Security-Policy', 'Cross-Origin-Opener-Policy', 'Cross-Origin-Resource-Policy']) {
-    assert.match(conf, new RegExp(`proxy_hide_header ${cabecalho};`));
+  // Todo location que repassa à API (o /api/ e o SSE /api/v1/eventos) esconde os que o helmet manda.
+  const repassam = conf.split(/\n\s*location /).slice(1).filter((l) => /proxy_pass/.test(l.split('\n    }')[0]));
+  assert.ok(repassam.length >= 2, 'o /api/ e o /api/v1/eventos');
+  for (const l of repassam) {
+    for (const cabecalho of ['Content-Security-Policy', 'Cross-Origin-Opener-Policy', 'Cross-Origin-Resource-Policy']) {
+      assert.match(l.split('\n    }')[0], new RegExp(`proxy_hide_header ${cabecalho};`), `location ${l.split('\n')[0]}`);
+    }
   }
   // add_header dentro de um location apaga os do server: nenhum location pode ter add_header.
   const locais = conf.split(/\n\s*location /).slice(1);
