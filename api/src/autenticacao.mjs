@@ -22,7 +22,20 @@ export const COOKIE_DO_STATE = 'oauth_state';
 const HORAS_DA_SESSAO = 8;
 const MINUTOS_DO_STATE = 10;
 
-/** Lê o cabeçalho Cookie sem dependência: "a=1; b=2" → { a: '1', b: '2' }. */
+/** Decodifica o valor de um cookie; o que não decodifica volta null. */
+function decodificar(valor) {
+  try {
+    return decodeURIComponent(valor);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Lê o cabeçalho Cookie sem dependência: "a=1; b=2" → { a: '1', b: '2' }.
+ * #381: um cookie cujo valor não decodifica (como "outro=50%", às vezes de outra
+ * aplicação no mesmo domínio) é ignorado, cookie a cookie, e não derruba o pedido.
+ */
 export function lerCookies(cabecalho = '') {
   return Object.fromEntries(
     cabecalho
@@ -31,8 +44,9 @@ export function lerCookies(cabecalho = '') {
       .filter((p) => p.includes('='))
       .map((p) => {
         const i = p.indexOf('=');
-        return [p.slice(0, i), decodeURIComponent(p.slice(i + 1))];
-      }),
+        return [p.slice(0, i), decodificar(p.slice(i + 1))];
+      })
+      .filter(([, valor]) => valor !== null),
   );
 }
 
