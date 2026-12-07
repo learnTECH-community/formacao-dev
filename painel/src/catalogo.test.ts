@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { lerCatalogo, pedacosDoTexto } from './catalogo';
+import { lerCatalogo, lerCatalogoComProblemas, pedacosDoTexto } from './catalogo';
 import { lerCatalogo as lerNoScript } from '../../scripts/catalogo.mjs';
 
 const exemplo = [
@@ -67,6 +67,45 @@ describe('lerCatalogo', () => {
       expect(t.roadmaps.length, t.codigo).toBeGreaterThan(0);
       for (const r of t.roadmaps) expect(r.url).toMatch(/^https:\/\/roadmap\.sh\//);
     }
+    expect(lerCatalogoComProblemas(texto).problemas).toEqual([]);
+  });
+});
+
+// #155: o painel aponta as linhas com problema, com os mesmos motivos do script.
+describe('lerCatalogoComProblemas', () => {
+  const COM_PROBLEMAS = [
+    '- [ ] **T1.0** Antes de qualquer trilha.',
+    '## T1 · Trilha um',
+    '- [x] **T1.1** Item bom.',
+    '- [ ] T1.2 sem negrito.',
+    '  - [ ] **T1.3** Indentado.',
+    '- [ ] **T2.1** Na trilha errada.',
+    '- [ ] **T1.1** Repetido.',
+    '* [ ] **T1.4** Com asterisco.',
+  ].join('\n');
+
+  it('lista cada linha com problema e o motivo, sem esconder os itens bons', () => {
+    const { trilhas, problemas } = lerCatalogoComProblemas(COM_PROBLEMAS);
+    expect(problemas).toEqual([
+      { linha: 1, motivo: 'item T1.0 antes de qualquer trilha' },
+      { linha: 4, motivo: 'item fora do formato "- [ ] **Tn.m** texto"' },
+      { linha: 5, motivo: 'item fora do formato "- [ ] **Tn.m** texto"' },
+      { linha: 6, motivo: 'T2.1 está na trilha T1' },
+      { linha: 7, motivo: 'código T1.1 repetido' },
+      { linha: 8, motivo: 'item fora do formato "- [ ] **Tn.m** texto"' },
+    ]);
+    expect(trilhas[0].itens.map((i) => i.codigo)).toEqual(['T1.1', 'T2.1', 'T1.1']);
+  });
+
+  it('bate com os erros do scripts/catalogo.mjs, linha a linha', () => {
+    const { problemas } = lerCatalogoComProblemas(COM_PROBLEMAS);
+    const { trilhas, erros } = lerNoScript(COM_PROBLEMAS);
+    expect(problemas.map((p) => `linha ${p.linha}: ${p.motivo}`)).toEqual(erros);
+    expect(lerCatalogo(COM_PROBLEMAS).flatMap((t) => t.itens)).toEqual(trilhas.flatMap((t) => t.itens));
+  });
+
+  it('texto sem problema devolve a lista vazia', () => {
+    expect(lerCatalogoComProblemas('## T1 · Um\n- [ ] **T1.1** Ok.').problemas).toEqual([]);
   });
 });
 

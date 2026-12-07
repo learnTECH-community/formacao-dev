@@ -10,6 +10,10 @@ import { ComoParticipar } from '../componentes/Moldura';
 import { Ranking } from '../componentes/Ranking';
 import { useAcoesDePreferencias, useFixados } from '../estado/usePreferencias';
 import { filtrarItens, textoDaContagem } from '../filtro';
+import { NOVA_ISSUE } from '../proposta';
+
+/** #155: onde quem mantém o catálogo corrige as linhas fora do formato. */
+const CATALOGO_NO_GITHUB = 'https://github.com/learnTECH-community/formacao-dev/blob/main/CATALOGO.md';
 import {
   escreverFiltro,
   lerFiltro,
@@ -107,6 +111,37 @@ export function Inicio({ catalogo, pedidoDeFoco }: PropsDePagina) {
           {pronto && avisoDeTrilha ? `${textoDaTrilhaInexistente(avisoDeTrilha)} ` : ''}
           {pronto ? textoDaContagem(mostrados, total) : ''}
         </p>
+        {/* #155: aviso discreto, fechado por padrão, sem esconder o resto do catálogo. */}
+        {pronto && catalogo.problemas?.length ? (
+          <details className="aviso-do-catalogo">
+            <summary>
+              {catalogo.problemas.length === 1
+                ? 'Algumas tarefas podem não aparecer: 1 linha do CATALOGO.md está fora do formato.'
+                : `Algumas tarefas podem não aparecer: ${catalogo.problemas.length} linhas do CATALOGO.md estão fora do formato.`}
+            </summary>
+            <ul>
+              {catalogo.problemas.map((p) => {
+                // R19 do #155: o formato esperado sai em <code>, e não como Markdown cru.
+                const [antes, formato] = p.motivo.split(/ "(.+)"$/);
+                return (
+                  <li key={`${p.linha}-${p.motivo}`}>
+                    Linha {p.linha}: {antes}
+                    {formato ? (
+                      <>
+                        {' '}
+                        <code>{formato}</code>
+                      </>
+                    ) : null}
+                  </li>
+                );
+              })}
+            </ul>
+            <p>
+              Quem mantém o catálogo pode corrigir essas linhas no <a href={CATALOGO_NO_GITHUB}>CATALOGO.md</a>. Viu isso?{' '}
+              <a href={NOVA_ISSUE}>Avise numa issue</a>.
+            </p>
+          </details>
+        ) : null}
         <div id="lista-itens">
           {visiveis.map((t) => (
             <GrupoDeItens key={t.codigo} trilha={t} fixados={fixados} aoAlternarFixado={alternarFixado} />

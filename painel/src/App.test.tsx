@@ -67,6 +67,35 @@ describe('App', () => {
     expect(screen.queryAllByRole('progressbar')).toEqual([]);
   });
 
+  // #155: linha fora do formato vira aviso discreto (fechado), e o resto continua na tela.
+  it('catálogo com linha fora do formato: aviso fechado com a linha e o motivo', async () => {
+    const comProblema = `${CATALOGO_MD}\n- [ ] T1.9 sem negrito\n`;
+    const linha = comProblema.split(/\r?\n/).length - 1;
+    vi.stubGlobal('fetch', vi.fn(async () => resposta(comProblema)));
+    abrir();
+    // R19 do #155 (sev 1): o resumo diz a consequência e o arquivo.
+    const resumo = await screen.findByText('Algumas tarefas podem não aparecer: 1 linha do CATALOGO.md está fora do formato.');
+    const detalhes = resumo.parentElement as HTMLElement;
+    expect(detalhes.tagName).toBe('DETAILS');
+    expect(detalhes).not.toHaveAttribute('open');
+    expect(detalhes).toHaveTextContent(`Linha ${linha}: item fora do formato - [ ] **Tn.m** texto`);
+    expect(resumo.tagName).toBe('SUMMARY');
+    // Nota 0: o formato em <code>, sem as aspas do Markdown cru.
+    const dentro = within(detalhes);
+    expect(dentro.getByText('- [ ] **Tn.m** texto').tagName).toBe('CODE');
+    // O fim da lista diz quem corrige e como avisar.
+    expect(dentro.getByRole('link', { name: 'CATALOGO.md' })).toHaveAttribute('href', expect.stringMatching(/\/blob\/main\/CATALOGO\.md$/));
+    expect(dentro.getByRole('link', { name: 'Avise numa issue' })).toHaveAttribute('href', expect.stringMatching(/\/issues\/new$/));
+    expect(screen.getByText('Mostrando todos os 3 itens.')).toBeInTheDocument();
+  });
+
+  it('catálogo sem problema: nenhum aviso', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => resposta(CATALOGO_MD)));
+    abrir();
+    await screen.findByText('Mostrando todos os 3 itens.');
+    expect(screen.queryByText(/Algumas tarefas podem não aparecer/)).toBeNull();
+  });
+
   it('filtrar pela situação muda a lista e a contagem', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => resposta(CATALOGO_MD)));
     const pessoa = userEvent.setup();
