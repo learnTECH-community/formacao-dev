@@ -205,3 +205,12 @@ test('#381: cookie com % inválido não derruba a rota nem autentica', async (t)
   assert.equal(r.status, 401);
   assert.equal((await r.json()).title, 'Sessão necessária');
 });
+
+// R19 do #385 (sev 1): a sessão válida ao lado de um cookie ruim segue autenticada, em qualquer ordem.
+test('#381: sessão válida ao lado de outro=50% continua autenticada', async (t) => {
+  const api = await subir();
+  t.after(api.fechar);
+  assert.equal((await registrar(api, `outro=50%; ${api.cookieDe()}`)).status, 201);
+  // A mesma conclusão de novo: 200 (já registrada), ainda autenticada (sem sessão seria 401).
+  assert.equal((await registrar(api, `${api.cookieDe()}; outro=%E0%A4`)).status, 200);
+});
