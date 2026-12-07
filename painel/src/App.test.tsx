@@ -67,6 +67,27 @@ describe('App', () => {
     expect(screen.queryAllByRole('progressbar')).toEqual([]);
   });
 
+  // #155: linha fora do formato vira aviso discreto (fechado), e o resto continua na tela.
+  it('catálogo com linha fora do formato: aviso fechado com a linha e o motivo', async () => {
+    const comProblema = `${CATALOGO_MD}\n- [ ] T1.9 sem negrito\n`;
+    const linha = comProblema.split(/\r?\n/).length - 1;
+    vi.stubGlobal('fetch', vi.fn(async () => resposta(comProblema)));
+    const { container } = abrir();
+    const resumo = await screen.findByText('1 linha do catálogo está fora do formato.');
+    const detalhes = container.querySelector('details.aviso-do-catalogo');
+    expect(detalhes).not.toHaveAttribute('open');
+    expect(detalhes).toHaveTextContent(`Linha ${linha}: item fora do formato "- [ ] **Tn.m** texto"`);
+    expect(resumo.tagName).toBe('SUMMARY');
+    expect(screen.getByText('Mostrando todos os 3 itens.')).toBeInTheDocument();
+  });
+
+  it('catálogo sem problema: nenhum aviso', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => resposta(CATALOGO_MD)));
+    const { container } = abrir();
+    await screen.findByText('Mostrando todos os 3 itens.');
+    expect(container.querySelector('details.aviso-do-catalogo')).toBeNull();
+  });
+
   it('filtrar pela situação muda a lista e a contagem', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => resposta(CATALOGO_MD)));
     const pessoa = userEvent.setup();

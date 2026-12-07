@@ -107,6 +107,23 @@ export function Inicio({ catalogo, pedidoDeFoco }: PropsDePagina) {
           {pronto && avisoDeTrilha ? `${textoDaTrilhaInexistente(avisoDeTrilha)} ` : ''}
           {pronto ? textoDaContagem(mostrados, total) : ''}
         </p>
+        {/* #155: aviso discreto, fechado por padrão, sem esconder o resto do catálogo. */}
+        {pronto && catalogo.problemas?.length ? (
+          <details className="aviso-do-catalogo">
+            <summary>
+              {catalogo.problemas.length === 1
+                ? '1 linha do catálogo está fora do formato.'
+                : `${catalogo.problemas.length} linhas do catálogo estão fora do formato.`}
+            </summary>
+            <ul>
+              {catalogo.problemas.map((p) => (
+                <li key={`${p.linha}-${p.motivo}`}>
+                  Linha {p.linha}: {p.motivo}
+                </li>
+              ))}
+            </ul>
+          </details>
+        ) : null}
         <div id="lista-itens">
           {visiveis.map((t) => (
             <GrupoDeItens key={t.codigo} trilha={t} fixados={fixados} aoAlternarFixado={alternarFixado} />
