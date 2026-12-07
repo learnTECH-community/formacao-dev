@@ -4,7 +4,7 @@
 // segundo plano); a tela continua recebendo os mesmos quatro estados.
 import { useQuery } from '@tanstack/react-query';
 import { trilhasDaApi, urlDaApi, type CatalogoDaApi } from './api';
-import { lerCatalogo } from './catalogo';
+import { lerCatalogoComProblemas, type ProblemaDoCatalogo } from './catalogo';
 import { chaves } from './consultas';
 import type { Trilha } from './tipos';
 
@@ -12,7 +12,8 @@ export type EstadoDoCatalogo =
   | { situacao: 'carregando' }
   | { situacao: 'erro'; erro: unknown }
   | { situacao: 'vazio' }
-  | { situacao: 'pronto'; trilhas: Trilha[] };
+  // #155: "problemas" lista as linhas do CATALOGO.md fora do formato (vazio quando vem da API).
+  | { situacao: 'pronto'; trilhas: Trilha[]; problemas?: ProblemaDoCatalogo[] };
 
 export type Catalogo = EstadoDoCatalogo & { tentarDeNovo: () => void };
 
@@ -34,9 +35,11 @@ export async function buscarCatalogo(endereco: string, sinal?: AbortSignal): Pro
   if (!resposta.ok) throw new Error(`HTTP ${resposta.status}`);
   // A API responde JSON; o arquivo estático, o texto do CATALOGO.md.
   const json = resposta.headers.get('content-type')?.includes('application/json');
-  const trilhas = json ? trilhasDaApi((await resposta.json()) as CatalogoDaApi) : lerCatalogo(await resposta.text());
+  const { trilhas, problemas } = json
+    ? { trilhas: trilhasDaApi((await resposta.json()) as CatalogoDaApi), problemas: [] }
+    : lerCatalogoComProblemas(await resposta.text());
   if (trilhas.flatMap((t) => t.itens).length === 0) return { situacao: 'vazio' };
-  return { situacao: 'pronto', trilhas };
+  return { situacao: 'pronto', trilhas, problemas };
 }
 
 /** Mensagem curta para a pessoa, sem detalhe técnico demais. */
