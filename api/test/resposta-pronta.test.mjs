@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { criarRepositorioEmMemoria } from '../src/repositorios/memoria.mjs';
-import { contarEscritas } from '../src/resposta-pronta.mjs';
+import { contarEscritas, criarRespostaPronta } from '../src/resposta-pronta.mjs';
 import { CATALOGO_DE_TESTE, conclusao, subir } from './apoio.mjs';
 
 /** Repositório em memória que conta as leituras de conclusões. */
@@ -106,4 +106,33 @@ test('contarEscritas: conta escrita que falha e não embrulha duas vezes', async
   assert.equal(versao(), 1);
   await repositorio.registrarConclusao(conclusao('T1.1', 'pessoa-tres'));
   assert.equal(versao(), 2);
+});
+
+// R19 do #383 (sev 1): a versão sobe DEPOIS da gravação. Se subisse antes, um GET no meio
+// da escrita leria as conclusões velhas e as guardaria com a versão nova, e ficariam velhas.
+test('ordem gravar → versão: um GET durante a escrita não prende a resposta velha', async () => {
+  const guardadas = [];
+  let liberar;
+  const repositorio = {
+    async listarConclusoes() {
+      return [...guardadas];
+    },
+    async gravarCatalogo() {},
+    async atualizarConclusao() {},
+    async apagarConclusao() {},
+    async registrarConclusao(c) {
+      await new Promise((resolver) => (liberar = resolver));
+      guardadas.push(c);
+      return { conclusao: c };
+    },
+  };
+  const base = [{ codigo: 'T1', itens: [{ codigo: 'T1.2', feito: false }] }];
+  const obter = criarRespostaPronta({ trilhas: async () => base, repositorio });
+  const doItem = async () => (await obter()).trilhas[0].itens[0].conclusoes;
+
+  const escrita = repositorio.registrarConclusao({ item: 'T1.2', usuario: 'pessoa-dois', pr: 'https://github.com/exemplo/repo/pull/8' });
+  assert.deepEqual(await doItem(), [], 'com a escrita em andamento, ainda não há conclusão');
+  liberar();
+  await escrita;
+  assert.deepEqual(await doItem(), [{ usuario: 'pessoa-dois', pr: 'https://github.com/exemplo/repo/pull/8' }], 'depois da escrita, o GET seguinte mostra a conclusão');
 });
