@@ -62,7 +62,14 @@ export function Inicio({ catalogo, pedidoDeFoco }: PropsDePagina) {
   // O aviso fica guardado até a pessoa mexer no filtro, porque o endereço limpo não tem mais o código.
   const inexistente = pronto ? trilhaInexistente(parametros, codigos.split(' ')) : null;
   const [avisoDeTrilha, setAvisoDeTrilha] = useState<string | null>(null);
-  if (inexistente && avisoDeTrilha !== inexistente) setAvisoDeTrilha(inexistente);
+  // O aviso liga só quando aparece um código inexistente novo. O React Router aplica o endereço
+  // numa transição: se a pessoa mexe no filtro antes de a limpeza do endereço chegar, há um render
+  // com o endereço velho (ainda com o T99), e ele não pode religar o aviso que ela fechou.
+  const [inexistenteVisto, setInexistenteVisto] = useState<string | null>(null);
+  if (inexistente !== inexistenteVisto) {
+    setInexistenteVisto(inexistente);
+    if (inexistente) setAvisoDeTrilha(inexistente);
+  }
   const { pathname, hash } = useLocation();
   const navegar = useNavigate();
   useEffect(() => {

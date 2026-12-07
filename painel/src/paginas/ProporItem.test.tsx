@@ -44,8 +44,12 @@ describe('ProporItem', () => {
     // O link do roadmap.sh da trilha é sugerido.
     expect(screen.getByLabelText('Trilha do roadmap.sh (link)')).toHaveValue('https://roadmap.sh/frontend');
     await pessoa.type(screen.getByLabelText('Nome do tópico no roadmap.sh'), 'Web Components');
-    await pessoa.type(screen.getByLabelText('Tarefa no painel'), 'Criar um web component para a barra de progresso.');
-    await pessoa.type(screen.getByLabelText('Critérios de entrega'), 'Usa customElements{Enter}Tem teste{Enter}Passa no axe');
+    // Os 2 textos longos vão colados: digitar ~100 teclas, uma a uma, levava de 1,5 a 3,6 s
+    // com a suíte inteira rodando, perto do limite de 5 s do vitest, e o teste oscilava.
+    await pessoa.click(screen.getByLabelText('Tarefa no painel'));
+    await pessoa.paste('Criar um web component para a barra de progresso.');
+    await pessoa.click(screen.getByLabelText('Critérios de entrega'));
+    await pessoa.paste('Usa customElements\nTem teste\nPassa no axe');
     await pessoa.click(screen.getByRole('button', { name: 'Montar o link da issue' }));
 
     const link = within(screen.getByRole('status')).getByRole('link', { name: 'Abrir a issue no GitHub' });
