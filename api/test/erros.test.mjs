@@ -35,6 +35,9 @@ test('400: parâmetro do caminho com codificação % inválida', async (t) => {
     const r = await pedir(`${api.base}${caminho}`);
     conferirProblema(r, 400);
     assert.equal(r.corpo.detail, 'O caminho do pedido tem uma codificação % inválida.');
+    const texto = JSON.stringify(r.corpo);
+    assert.ok(!texto.includes('Failed to decode'), 'não vaza a mensagem do roteador');
+    assert.ok(!texto.includes('stack'), 'não vaza a pilha');
   }
 });
 

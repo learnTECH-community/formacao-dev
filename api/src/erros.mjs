@@ -83,8 +83,9 @@ export function tratarErros(log) {
       return responder(resposta, 'corpo-grande', 'O corpo do pedido passa de 10 KB.', { instance: pedido.path });
     }
     // #263: um parâmetro do caminho com "%" quebrado (como /v1/itens/%E0%A4%A) faz o
-    // roteador lançar URIError. É entrada inválida de quem chamou: 400, não 500.
-    if (erro instanceof URIError) {
+    // roteador lançar URIError (ele marca status 400). É entrada inválida de quem chamou: 400, não 500.
+    // Um URIError do próprio servidor, sem esse status, segue para o 500 com log (R19 do #380).
+    if (erro instanceof URIError && erro.status === 400) {
       return responder(resposta, 'validacao', 'O caminho do pedido tem uma codificação % inválida.', { instance: pedido.path });
     }
     // Inesperado: a pilha vai para o log do servidor, nunca para a resposta.
