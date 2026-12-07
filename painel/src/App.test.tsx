@@ -73,11 +73,18 @@ describe('App', () => {
     const linha = comProblema.split(/\r?\n/).length - 1;
     vi.stubGlobal('fetch', vi.fn(async () => resposta(comProblema)));
     const { container } = abrir();
-    const resumo = await screen.findByText('1 linha do catálogo está fora do formato.');
+    // R19 do #155 (sev 1): o resumo diz a consequência e o arquivo.
+    const resumo = await screen.findByText('Algumas tarefas podem não aparecer: 1 linha do CATALOGO.md está fora do formato.');
     const detalhes = container.querySelector('details.aviso-do-catalogo');
     expect(detalhes).not.toHaveAttribute('open');
-    expect(detalhes).toHaveTextContent(`Linha ${linha}: item fora do formato "- [ ] **Tn.m** texto"`);
+    expect(detalhes).toHaveTextContent(`Linha ${linha}: item fora do formato - [ ] **Tn.m** texto`);
     expect(resumo.tagName).toBe('SUMMARY');
+    // Nota 0: o formato em <code>, sem as aspas do Markdown cru.
+    expect(detalhes?.querySelector('li code')).toHaveTextContent('- [ ] **Tn.m** texto');
+    // O fim da lista diz quem corrige e como avisar.
+    const dentro = within(detalhes as HTMLElement);
+    expect(dentro.getByRole('link', { name: 'CATALOGO.md' })).toHaveAttribute('href', expect.stringMatching(/\/blob\/main\/CATALOGO\.md$/));
+    expect(dentro.getByRole('link', { name: 'Avise numa issue' })).toHaveAttribute('href', expect.stringMatching(/\/issues\/new$/));
     expect(screen.getByText('Mostrando todos os 3 itens.')).toBeInTheDocument();
   });
 
