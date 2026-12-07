@@ -1,7 +1,6 @@
 // T5.12: GET /v1/itens com filtros por trilha e situação e paginação,
 // e GET /v1/itens/:codigo. Filtro inválido recebe 400; item que não existe, 404.
 import { z } from 'zod';
-import { comConclusoes } from '../catalogo.mjs';
 import { ErroDaApi } from '../erros.mjs';
 import { jsonComEtag } from '../cache.mjs';
 import { CODIGO_DO_ITEM, validar } from '../validacao.mjs';
@@ -49,8 +48,13 @@ function enderecoDaPagina(filtro, pagina) {
   return `/v1/itens?${busca}`;
 }
 
-export function rotasDeItens({ rota, trilhas, repositorio }) {
-  const itensComConclusoes = async () => itensDoCatalogo(comConclusoes(await trilhas(), await repositorio.listarConclusoes()));
+/**
+ * @param {object} opcoes
+ * @param {() => Promise<object[]>} opcoes.trilhasComConclusoes As trilhas já juntadas com as
+ *   conclusões: a mesma lista da resposta pronta do /v1/catalogo (#231), sem juntar de novo.
+ */
+export function rotasDeItens({ rota, trilhasComConclusoes }) {
+  const itensComConclusoes = async () => itensDoCatalogo(await trilhasComConclusoes());
 
   rota('get', '/itens', async (pedido, resposta) => {
     const filtro = validar(esquemaDoFiltro, { ...pedido.query });
